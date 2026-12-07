@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learning Talaqqi</title>
+<style>
+:root{--g:#0b5d46;--d:#08392c;--au:#c9a227;--l:#e8f3ee;--b:#cfd8d3;--t:#1c2b25}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--t);background:#eef3f0}
+header{background:var(--d);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:10px;border-bottom:3px solid var(--au)}
+header img{height:40px;border-radius:4px;background:#fff}
+header b{flex:1;font:700 17px/1.2 Georgia,serif}header small{font:12px system-ui;opacity:.85}
+nav{display:flex;gap:6px;flex-wrap:wrap;background:#fff;padding:8px 12px;border-bottom:1px solid var(--b);position:sticky;top:0;z-index:2}
+button,.btn{background:var(--g);color:#fff;border:1px solid var(--g);border-radius:6px;padding:7px 12px;cursor:pointer;font:inherit;text-decoration:none;display:inline-block}
+.o{background:#fff;color:var(--g)}.r{background:#b42318;border-color:#b42318}
+:focus-visible{outline:3px solid var(--au);outline-offset:1px}
+main{max-width:1100px;margin:auto;padding:12px}
+.card{background:#fff;border:1px solid var(--b);border-radius:8px;padding:14px;margin-bottom:12px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px}.grid .card{margin:0}
+.st b{display:block;font:700 28px Georgia,serif;color:var(--g)}
+.f{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+label{font-size:13px;font-weight:600;display:block}
+input,select{width:100%;padding:7px;border:1px solid var(--b);border-radius:6px;font:inherit;margin-top:2px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{border:1px solid var(--b);padding:5px 7px;text-align:left;font-size:14px;vertical-align:top}th{background:var(--l)}
+td button{margin:1px;padding:3px 8px;font-size:13px}
+.bar{background:#e3e8e5;border-radius:8px;height:12px;overflow:hidden;min-width:90px}.bar i{display:block;height:100%;background:var(--g)}
+.lg{max-width:380px;margin:5vh auto}
+.bs{font:400 34px/1.7 Amiri,"Noto Naskh Arabic","Traditional Arabic",serif;text-align:center;color:var(--d);direction:rtl}
+#pr{display:none}#pr table{width:100%}#pr th,#pr td{border:1px solid #000;font-size:12px}#pr .in td{border:0}
+@page{margin:10mm}
+@media print{body>:not(#pr){display:none!important}#pr{display:block}}
+</style></head><body><div id="app"></div><div id="pr"></div>
+<script>
+const K='lt1',$=s=>document.querySelector(s),
+E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),
+fd=d=>d?String(d).split('-').reverse().join('/'):'-',
+uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5),
+sh=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)},
+H=async s=>{try{return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lt'+s)))].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return'x'+sh(s)}};
+let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
+D=D||{set:{sch:'Nama Sekolah',addr:'Alamat sekolah',logo:'',url:'',wa:''},us:[],sis:[],rec:[]};
+const save=()=>localStorage.setItem(K,JSON.stringify(D));
+let U,V='dash',F='',SS='',ED='';
+const S=id=>D.sis.find(s=>s.id==id),G=id=>(D.us.find(u=>u.id==id)||{}).n||'-',
+vis=()=>D.sis.filter(s=>U.r=='admin'||s.g==U.id).sort((a,b)=>a.k.localeCompare(b.k)||a.n.localeCompare(b.n)),
+RC=id=>D.rec.filter(r=>r.s==id).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),
+un=s=>s.pr=='I'?30:20,
+pos=s=>{let m=0;RC(s.id).forEach(r=>{if(r.j=='Setor Hafalan'&&r.p==s.pr)m=Math.max(m,(r.a-1)*un(s)+r.b)});return m},
+pct=s=>Math.min(100,Math.round(pos(s)/(Math.max(1,s.tg)*un(s))*100)),
+lab=s=>{const m=pos(s),u=un(s);return m?`${s.pr=='I'?'Iqra':'Juz'} ${Math.floor((m-1)/u)+1} hal. ${(m-1)%u+1}`:'Belum mulai'},
+avg=id=>{const r=RC(id).filter(x=>x.n!=='');return r.length?Math.round(r.reduce((a,x)=>a+ +x.n,0)/r.length):'-'},
+pred=n=>n>=90?'A':n>=80?'B':n>=70?'C':'D',
+mat=r=>`${r.p=='I'?'Iqra':'Juz'} ${r.a} hal. ${r.b}${r.m?' - '+r.m:''}`,
+ph=h=>{h=String(h||'').replace(/\D/g,'');return h[0]=='0'?'62'+h.slice(1):h[0]=='8'?'62'+h:h},
+b6=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),
+u6=x=>new TextDecoder().decode(Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))),
+cd=(i,t,n)=>sh(i+''+t+n.trim().toLowerCase()).toUpperCase().slice(-6),
+dl=(b,n)=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),999)},
+BS='<div class="bs">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>',
+hd=()=>`<header>${D.set.logo?`<img src="${E(D.set.logo)}" alt="">`:''}<b>LEARNING TALAQQI<br><small>${E(D.set.sch)}</small></b>${U?`<small>${E(U.n)} · ${U.r}</small>`:''}</header>`,
+login=()=>$('#app').innerHTML=hd()+`<form class="card lg" data-f="login">${BS}<label>Username<input name="u" required autofocus></label><br><label>Password<input name="p" type="password" required></label><br><button style="width:100%">Masuk</button><p><small>Akun awal: admin / admin123. Segera ganti sandi di menu Guru.</small></p></form>`,
+nav=()=>`<nav>${[['dash','Dashboard'],['sis','Siswa'],['set','Setoran'],...(U.r=='admin'?[['gur','Guru'],['pen','Pengaturan']]:[])].map(([k,t])=>`<button class="${V==k?'':'o'}" data-a="v" data-i="${k}">${t}</button>`).join('')}<button class="o" data-a="out" style="margin-left:auto">Keluar</button></nav>`,
+old=s=>{const r=RC(s.id).filter(x=>x.j=='Setor Hafalan').pop();return!r||(Date.now()-new Date(r.d))/864e5>7},
+dash=()=>{const L=vis().filter(s=>!F||s.k==F),ks=[...new Set(vis().map(s=>s.k))],ids=new Set(L.map(s=>s.id)),R=D.rec.filter(r=>ids.has(r.s)),ns=R.filter(r=>r.n!=='');
+return`<div class="grid"><div class="card st"><b>${L.length}</b>Siswa</div><div class="card st"><b>${R.filter(r=>r.d.startsWith(today().slice(0,7))).length}</b>Setoran bulan ini</div><div class="card st"><b>${ns.length?Math.round(ns.reduce((a,x)=>a+ +x.n,0)/ns.length):'-'}</b>Rata-rata nilai</div><div class="card st"><b>${L.filter(old).length}</b>Belum setor &gt; 7 hari</div></div>
+<div class="card f"><label>Kelas<select data-c="F"><option value="">Semua kelas</option>${ks.map(k=>`<option ${k==F?'selected':''}>${E(k)}</option>`).join('')}</select></label><div style="align-self:end"><button data-a="xls">Unduh Laporan Excel</button></div></div>
+<div class="card tw"><table><tr><th>Siswa</th><th>Kelas</th><th>Guru</th><th>Posisi</th><th>Capaian terhadap target</th><th>Rata</th><th>Status</th></tr>${L.map(s=>`<tr><td>${E(s.n)}</td><td>${E(s.k)}</td><td>${E(G(s.g))}</td><td>${lab(s)}</td><td><div class="bar"><i style="width:${pct(s)}%"></i></div>${pct(s)}% dari ${s.pr=='I'?'Iqra':'Juz'} ${s.tg}</td><td>${avg(s.id)}</td><td>${old(s)?'Perlu setor':'Aktif'}</td></tr>`).join('')||'<tr><td colspan=7>Belum ada siswa. Tambahkan di menu Siswa.</td></tr>'}</table></div>`},
+sisv=()=>{const e=D.sis.find(s=>s.id==ED)||{};
+return`<form class="card f" data-f="sis"><input type="hidden" name="id" value="${e.id||''}"><label>Nama siswa<input name="n" required value="${E(e.n)}"></label><label>Kelas<input name="k" required value="${E(e.k)}" placeholder="mis. 1A"></label>${U.r=='admin'?`<label>Guru pembimbing (opsional)<select name="g"><option value="">-</option>${D.us.filter(u=>u.r=='guru').map(u=>`<option value="${u.id}" ${u.id==e.g?'selected':''}>${E(u.n)}</option>`).join('')}</select></label>`:''}<label>Program<select name="pr"><option value="I">Iqra (jilid 1-6)</option><option value="Q" ${e.pr=='Q'?'selected':''}>Al-Qur'an (juz 1-30)</option></select></label><label>Target sampai jilid/juz<input name="tg" type="number" min="1" max="30" value="${e.tg||''}" placeholder="6 / 30"></label><label>Nama orang tua<input name="o" value="${E(e.o)}"></label><label>No. WA orang tua<input name="hp" value="${E(e.hp)}" placeholder="08xxxxxxxxxx"></label><div style="align-self:end"><button>${e.id?'Simpan perubahan':'Tambah siswa'}</button></div></form>
+<div class="card tw"><table><tr><th>Nama</th><th>Kelas</th><th>Guru</th><th>Orang tua</th><th>Paraf</th><th>Aksi</th></tr>${vis().map(s=>`<tr><td>${E(s.n)}</td><td>${E(s.k)}</td><td>${E(G(s.g))}</td><td>${E(s.o)}<br><small>${E(s.hp)}</small></td><td>${s.pf?'Sudah: '+E(s.pf.n)+' ('+fd(s.pf.d)+')':'Belum'}</td><td>${[['go','Setoran'],['kt','Kartu'],['wa','Kirim WA'],['pf','Catat paraf'],['ed','Edit'],['del','Hapus']].map(([a,t])=>`<button class="${a=='del'?'r':'o'}" data-a="${a}" data-i="${s.id}">${t}</button>`).join('')}</td></tr>`).join('')||'<tr><td colspan=6>Belum ada siswa.</td></tr>'}</table></div>`},
+setv=()=>{const L=vis(),s=S(SS)||L[0];if(!s)return'<div class="card">Tambahkan siswa terlebih dahulu di menu Siswa.</div>';SS=s.id;const u=un(s);
+return`<div class="card"><label>Siswa<select data-c="SS">${L.map(x=>`<option value="${x.id}" ${x.id==s.id?'selected':''}>${E(x.n)} - ${E(x.k)}</option>`).join('')}</select></label><p>Posisi: <b>${lab(s)}</b>. Capaian ${pct(s)}%. Rata-rata nilai ${avg(s.id)}.</p></div>
+<form class="card f" data-f="rec"><label>Tanggal<input type="date" name="d" value="${today()}" required></label><label>Jenis<select name="j">${['Setor Hafalan',"Muroja'ah",'Tahsin','Tajwid'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>${s.pr=='I'?'Iqra jilid':'Juz'}<select name="a">${Array.from({length:s.pr=='I'?6:30},(_,i)=>`<option>${i+1}</option>`).join('')}</select></label><label>Halaman (1-${u})<input type="number" name="b" min="1" max="${u}" value="1" required></label><label>Surah/ayat/materi tajwid<input name="m"></label><label>Nilai (0-100)<input type="number" name="n" min="0" max="100"></label><label>Catatan guru<input name="c"></label><div style="align-self:end"><button>Simpan setoran</button></div></form>
+<div class="card tw"><p><button data-a="kt" data-i="${s.id}">Cetak kartu hafalan</button> <button class="o" data-a="wa" data-i="${s.id}">Kirim WA ke orang tua</button></p><table><tr><th>Tanggal</th><th>Jenis</th><th>Materi</th><th>Nilai</th><th>Catatan</th><th></th></tr>${RC(s.id).reverse().map(r=>`<tr><td>${fd(r.d)}</td><td>${r.j}</td><td>${E(mat(r))}</td><td>${r.n===''?'-':r.n+' ('+pred(r.n)+')'}</td><td>${E(r.c)}</td><td><button class="r" data-a="dr" data-i="${r.id}" title="Hapus">×</button></td></tr>`).join('')||'<tr><td colspan=6>Belum ada setoran.</td></tr>'}</table></div>`},
+gurv=()=>`<form class="card f" data-f="gur"><label>Nama guru<input name="n" required></label><label>Username<input name="u" required></label><label>Password<input name="p" required minlength="4"></label><label>No. WA guru<input name="hp"></label><div style="align-self:end"><button>Tambah guru</button></div></form>
+<div class="card tw"><table><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Aksi</th></tr>${D.us.map(u=>`<tr><td>${E(u.n)}</td><td>${E(u.u)}</td><td>${u.r}</td><td><button class="o" data-a="pw" data-i="${u.id}">Ubah sandi</button>${u.id!='u0'?`<button class="r" data-a="du" data-i="${u.id}">Hapus</button>`:''}</td></tr>`).join('')}</table></div>`,
+penv=()=>{const t=D.set;return`<form class="card f" data-f="pen"><label>Nama sekolah<input name="sch" value="${E(t.sch)}"></label><label>Alamat (kop kartu)<input name="addr" value="${E(t.addr)}"></label><label>No. WA sekolah (penerima paraf)<input name="wa" value="${E(t.wa)}"></label><label>URL aplikasi (untuk tautan orang tua)<input name="url" value="${E(t.url)}" placeholder="https://domain-sekolah.sch.id/talaqqi/"></label><label>Logo sekolah<input type="file" accept="image/*" data-ch="logo"></label><div style="align-self:end"><button>Simpan pengaturan</button></div></form>
+<div class="card"><p>Data tersimpan di browser perangkat ini. Unduh cadangan secara berkala.</p><button data-a="bk">Unduh cadangan (JSON)</button> <label class="btn o">Pulihkan data<input type="file" accept=".json" data-ch="rs" hidden></label></div>`},
+par=()=>{let o;try{o=JSON.parse(u6(location.hash.slice(3)))}catch(e){return $('#app').innerHTML='<div class="card lg">Tautan laporan tidak valid.</div>'}
+const k='pf'+o.i+o.t,v=JSON.parse(localStorage.getItem(k)||'null');
+fm.paraf=f=>{localStorage.setItem(k,JSON.stringify({n:f.n.trim(),c:cd(o.i,o.t,f.n)}));par()};
+$('#app').innerHTML=`<header><b>LEARNING TALAQQI<br><small>${E(o.sc)}</small></b></header><main>${BS}<div class="card"><h3>Laporan hafalan ${E(o.n)} (${E(o.k)})</h3><p>Guru pembimbing: ${E(o.g)}<br>Posisi: <b>${E(o.l)}</b></p><div class="bar"><i style="width:${+o.p||0}%"></i></div>Capaian ${+o.p||0}% dari target</div>
+<div class="card tw"><table><tr><th>Tanggal</th><th>Jenis</th><th>Materi</th><th>Nilai</th><th>Catatan</th></tr>${o.r.map(r=>`<tr>${r.map((x,i)=>`<td>${E(i?x:fd(x))}</td>`).join('')}</tr>`).join('')}</table></div>
+<div class="card">${v?`<p>Laporan sudah diparaf oleh <b>${E(v.n)}</b>. Kode paraf: <b>${v.c}</b></p><a class="btn" href="https://wa.me/${ph(o.w)}?text=${encodeURIComponent(`Assalamu'alaikum, saya ${v.n}, orang tua ${o.n} (${o.k}). Laporan hafalan sudah saya baca dan paraf. Kode paraf: ${v.c}`)}">Kirim paraf ke guru lewat WA</a>`:'<form data-f="paraf"><label>Nama orang tua/wali<input name="n" required></label><br><button>Paraf laporan ini</button></form>'}</div></main>`},
+act={v:i=>{V=i;ED='';render()},
+out:()=>{sessionStorage.removeItem('lt');U=null;render()},
+go:i=>{SS=i;V='set';render()},
+ed:i=>{ED=i;V='sis';render();scrollTo(0,0)},
+del:i=>{if(confirm('Hapus siswa beserta seluruh setorannya?')){D.sis=D.sis.filter(s=>s.id!=i);D.rec=D.rec.filter(r=>r.s!=i);save();render()}},
+dr:i=>{if(confirm('Hapus setoran ini?')){D.rec=D.rec.filter(r=>r.id!=i);save();render()}},
+pw:async i=>{const p=prompt('Sandi baru (minimal 4 karakter):');if(p&&p.length>3){D.us.find(u=>u.id==i).h=await H(p);save();alert('Sandi diubah.')}},
+du:i=>{if(confirm('Hapus akun ini? Siswa yang dibimbing menjadi tanpa guru.')){D.us=D.us.filter(u=>u.id!=i);D.sis.forEach(s=>{if(s.g==i)s.g=''});save();render()}},
+bk:()=>dl(new Blob([JSON.stringify(D)],{type:'application/json'}),'cadangan-talaqqi-'+today()+'.json'),
+xls:()=>{const L=vis().filter(s=>!F||s.k==F),th=a=>'<tr>'+a.map(x=>`<th bgcolor="#d1fae5">${x}</th>`).join('')+'</tr>',td=a=>'<tr>'+a.map(x=>`<td>${E(x)}</td>`).join('')+'</tr>';
+const h=`<html><head><meta charset="utf-8"></head><body><h3>LAPORAN HAFALAN LEARNING TALAQQI - ${E(D.set.sch)}</h3><p>Kelas: ${E(F||'Semua')} | Dicetak: ${fd(today())} oleh ${E(U.n)}</p><table border="1">${th(['No','Nama','Kelas','Guru','Program','Posisi','Capaian (%)','Rata nilai','Paraf orang tua'])}${L.map((s,i)=>td([i+1,s.n,s.k,G(s.g),s.pr=='I'?'Iqra':"Al-Qur'an",lab(s),pct(s),avg(s.id),s.pf?s.pf.n+' ('+fd(s.pf.d)+')':'-'])).join('')}</table><br><h4>Rincian setoran</h4><table border="1">${th(['Tanggal','Nama','Kelas','Jenis','Materi','Nilai','Predikat','Catatan'])}${L.flatMap(s=>RC(s.id).map(r=>td([fd(r.d),s.n,s.k,r.j,mat(r),r.n,r.n===''?'':pred(r.n),r.c]))).join('')}</table></body></html>`;
+dl(new Blob([h],{type:'application/vnd.ms-excel'}),`Laporan_Hafalan_${F||'Semua'}_${today()}.xls`)},
+kt:id=>{const s=S(id),R=RC(id),t=D.set,rows=[...R,...Array(Math.max(0,12-R.length)).fill(null)];
+$('#pr').innerHTML=`<div style="display:flex;align-items:center;gap:12px;border-bottom:4px double #000;padding-bottom:6px">${t.logo?`<img src="${E(t.logo)}" style="height:70px">`:''}<div style="flex:1;text-align:center"><h2 style="margin:0">${E(t.sch)}</h2><div>${E(t.addr)}</div></div></div><h3 style="text-align:center;margin:10px 0">KARTU HAFALAN LEARNING TALAQQI</h3>
+<table class="in"><tr><td>Nama: <b>${E(s.n)}</b></td><td>Kelas: <b>${E(s.k)}</b></td></tr><tr><td>Guru pembimbing: ${E(G(s.g))}</td><td>Posisi: ${lab(s)} (${pct(s)}% dari target)</td></tr></table>
+<table><tr><th>No</th><th>Tanggal</th><th>Jenis</th><th>Materi</th><th>Nilai</th><th>Catatan</th><th>Paraf guru</th></tr>${rows.map((r,i)=>`<tr style="height:26px"><td>${i+1}</td>${r?`<td>${fd(r.d)}</td><td>${r.j}</td><td>${E(mat(r))}</td><td>${r.n}</td><td>${E(r.c)}</td>`:'<td></td>'.repeat(5)}<td></td></tr>`).join('')}</table>
+<div style="display:flex;justify-content:space-between;margin-top:24px;text-align:center"><div>Orang tua/wali<br><br><br>${s.pf?E(s.pf.n)+'<br><small>diparaf '+fd(s.pf.d)+'</small>':'(................)'}</div><div>Guru pembimbing<br><br><br><u>${E(G(s.g))}</u></div></div>`;
+setTimeout(()=>print(),150)},
+wa:id=>{const s=S(id),t=D.set,g=D.us.find(u=>u.id==s.g)||{};if(!ph(s.hp))return alert('Isi No. WA orang tua pada data siswa.');
+if(!t.url&&location.protocol=='file:')alert('Aplikasi dibuka dari file lokal. Isi "URL aplikasi" di Pengaturan agar tautan bisa dibuka orang tua.');
+const R=RC(id).reverse().slice(0,6),ts=Date.now();s.lk=ts;delete s.pf;save();
+const o={sc:t.sch,n:s.n,k:s.k,g:g.n||'-',i:s.id,t:ts,w:g.hp||t.wa,l:lab(s),p:pct(s),r:R.map(r=>[r.d,r.j,mat(r),r.n,r.c])},
+link=(t.url||location.href.split('#')[0])+'#p='+b6(JSON.stringify(o)),
+m=`Assalamu'alaikum Bapak/Ibu ${s.o||'Wali Murid'},\nBerikut laporan hafalan ananda *${s.n}* (${s.k}) - Learning Talaqqi ${t.sch}.\nPosisi: ${lab(s)} (${pct(s)}% dari target)\nSetoran terakhir: ${R[0]?mat(R[0])+(R[0].n!==''?', nilai '+R[0].n:''):'-'}\n\nMohon dicek dan diparaf lewat tautan berikut:\n${link}\n\nJazakumullahu khairan.`;
+open('https://wa.me/'+ph(s.hp)+'?text='+encodeURIComponent(m))},
+pf:id=>{const s=S(id);if(!s.lk)return alert('Kirim laporan lewat WA terlebih dahulu.');const n=prompt('Nama orang tua pada paraf:'),c=n&&prompt('Kode paraf dari orang tua:');
+if(c&&cd(s.id,s.lk,n)==c.trim().toUpperCase()){s.pf={n:n.trim(),d:today()};save();render()}else if(c)alert('Kode tidak cocok.')}},
+ch={logo:i=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const m=new Image();m.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,240/m.width);c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);D.set.logo=c.toDataURL('image/png');save();render()};m.src=r.result};r.readAsDataURL(f)},
+rs:i=>{const f=i.files[0];if(f)f.text().then(t=>{try{const j=JSON.parse(t);if(!j.us||!j.sis)throw 0;D=j;save();sessionStorage.clear();alert('Data dipulihkan. Silakan masuk kembali.');location.reload()}catch(e){alert('File cadangan tidak valid.')}})}},
+fm={login:async f=>{const u=D.us.find(x=>x.u==f.u.trim());if(u&&(u.h==await H(f.p)||u.h=='x'+sh(f.p))){sessionStorage.setItem('lt',u.id);U=u;V='dash';render()}else alert('Username atau password salah.')},
+sis:f=>{const q=f.pr=='I'?6:30,o={n:f.n.trim(),k:f.k.trim().toUpperCase(),g:U.r=='admin'?f.g||'':U.id,pr:f.pr,tg:Math.min(q,+f.tg||q),o:f.o,hp:f.hp},e=S(f.id);e?Object.assign(e,o):D.sis.push({id:uid(),...o});ED='';save();render()},
+rec:f=>{D.rec.push({id:uid(),s:SS,d:f.d,j:f.j,p:S(SS).pr,a:+f.a,b:+f.b,m:f.m,n:f.n,c:f.c});save();render()},
+gur:async f=>{if(D.us.some(u=>u.u==f.u.trim()))return alert('Username sudah dipakai.');D.us.push({id:uid(),u:f.u.trim(),n:f.n.trim(),r:'guru',hp:f.hp,h:await H(f.p)});save();render()},
+pen:f=>{Object.assign(D.set,{sch:f.sch,addr:f.addr,wa:f.wa,url:f.url.trim()});save();render()}},
+render=()=>{if(location.hash.startsWith('#p='))return par();if(!U)return login();$('#app').innerHTML=hd()+nav()+'<main>'+({dash,sis:sisv,set:setv,gur:gurv,pen:penv}[V])()+'</main>'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b.dataset.i)});
+document.addEventListener('submit',e=>{e.preventDefault();const f=fm[e.target.dataset.f];if(f)f(Object.fromEntries(new FormData(e.target)))});
+document.addEventListener('change',e=>{const t=e.target,c=t.dataset.c;if(c){if(c=='F')F=t.value;else SS=t.value;render()}else if(t.dataset.ch)ch[t.dataset.ch](t)});
+addEventListener('hashchange',render);
+(async()=>{if(!D.us.some(u=>u.r=='admin')){D.us.push({id:'u0',u:'admin',n:'Administrator',r:'admin',h:await H('admin123')});save()}U=D.us.find(u=>u.id==sessionStorage.getItem('lt'));render()})();
+</script></body></html>
